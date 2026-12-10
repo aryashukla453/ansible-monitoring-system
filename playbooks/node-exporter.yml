@@ -1,0 +1,7 @@
+---
+- name: Node Exporter Additive Deployment
+  hosts: monitoring
+  become: false
+
+  roles:
+    - node_exporter

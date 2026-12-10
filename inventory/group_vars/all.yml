@@ -1,0 +1,34 @@
+---
+# Project identification
+project_name: ansible-monitoring
+
+# Existing Azure monitoring environment
+monitoring_directory: /home/azureuser/andai-load-testing/monitoring
+monitoring_network: monitoring_default
+
+# Existing containers
+prometheus_container_name: flo-loadtest-prometheus
+grafana_container_name: flo-loadtest-grafana
+
+# Prometheus
+prometheus_port: 9090
+prometheus_config_path: /home/azureuser/andai-load-testing/monitoring/prometheus/prometheus.yml
+prometheus_config_container_path: /etc/prometheus/prometheus.yml
+
+# Grafana
+grafana_port: 3001
+grafana_admin_user: admin
+
+# Node Exporter
+node_exporter_container_name: ansible-node-exporter
+node_exporter_image: prom/node-exporter:v1.9.1
+node_exporter_internal_port: 9100
+
+# cAdvisor
+cadvisor_enabled: false
+cadvisor_image: gcr.io/cadvisor/cadvisor:v0.49.2
+cadvisor_internal_port: 8080
+
+# Deployment safety
+preserve_existing_containers: true
+allow_existing_monitoring_recreation: false

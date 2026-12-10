@@ -1,0 +1,10 @@
+---
+- name: Azure Monitoring Read-Only Audit
+  hosts: monitoring
+  become: false
+
+  roles:
+    - prerequisites
+    - prometheus
+    - grafana
+    - verification

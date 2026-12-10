@@ -1,0 +1,4 @@
+---
+- import_playbook: preflight.yml
+- import_playbook: node-exporter.yml
+- import_playbook: audit.yml

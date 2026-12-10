@@ -1,0 +1,7 @@
+---
+- name: Monitoring Infrastructure Preflight
+  hosts: monitoring
+  become: false
+
+  roles:
+    - prerequisites

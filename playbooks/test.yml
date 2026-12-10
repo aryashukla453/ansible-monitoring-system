@@ -1,0 +1,25 @@
+---
+- name: Test Ansible Monitoring Environment
+
+  hosts: monitoring
+  become: false
+
+  tasks:
+
+    - name: Check server hostname
+      ansible.builtin.command: hostname
+      register: hostname_output
+      changed_when: false
+
+    - name: Display server hostname
+      ansible.builtin.debug:
+        msg: "Connected to {{ hostname_output.stdout }}"
+
+    - name: Check Python version
+      ansible.builtin.command: python3 --version
+      register: python_output
+      changed_when: false
+
+    - name: Display Python version
+      ansible.builtin.debug:
+        msg: "{{ python_output.stdout }}"

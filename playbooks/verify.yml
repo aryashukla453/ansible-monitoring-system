@@ -1,0 +1,7 @@
+---
+- name: Monitoring Stack Verification
+  hosts: monitoring
+  become: false
+
+  roles:
+    - verification

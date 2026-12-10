@@ -1,0 +1,30 @@
+---
+- name: Check remote Python installation
+  ansible.builtin.command:
+    cmd: python3 --version
+  register: python_check
+  changed_when: false
+
+- name: Display remote Python version
+  ansible.builtin.debug:
+    msg: "{{ python_check.stdout }}"
+
+- name: Check Docker installation
+  ansible.builtin.command:
+    cmd: docker --version
+  register: docker_check
+  changed_when: false
+
+- name: Display Docker version
+  ansible.builtin.debug:
+    msg: "{{ docker_check.stdout }}"
+
+- name: Check Docker Compose plugin
+  ansible.builtin.command:
+    cmd: docker compose version
+  register: compose_check
+  changed_when: false
+
+- name: Display Docker Compose version
+  ansible.builtin.debug:
+    msg: "{{ compose_check.stdout }}"

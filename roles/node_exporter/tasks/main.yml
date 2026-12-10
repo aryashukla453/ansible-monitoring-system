@@ -1,0 +1,31 @@
+---
+- name: Inspect existing Node Exporter container
+  ansible.builtin.command:
+    cmd: "docker inspect {{ node_exporter_container_name }}"
+  register: node_exporter_inspect
+  changed_when: false
+  failed_when: false
+
+- name: Create Node Exporter if it does not exist
+  ansible.builtin.command:
+    cmd: >-
+      docker run -d
+      --name {{ node_exporter_container_name }}
+      --restart unless-stopped
+      --network {{ monitoring_network }}
+      --pid host
+      -v /proc:/host/proc:ro
+      -v /sys:/host/sys:ro
+      -v /:/rootfs:ro,rslave
+      {{ node_exporter_image }}
+      --path.procfs=/host/proc
+      --path.sysfs=/host/sys
+      --path.rootfs=/rootfs
+  when: node_exporter_inspect.rc != 0
+
+- name: Verify Node Exporter is running
+  ansible.builtin.command:
+    cmd: "docker inspect -f {% raw %}'{{.State.Running}}'{% endraw %} {{ node_exporter_container_name }}"
+  register: node_exporter_running
+  changed_when: false
+  failed_when: node_exporter_running.stdout != "true"

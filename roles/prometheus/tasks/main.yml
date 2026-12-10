@@ -1,0 +1,41 @@
+---
+- name: Inspect existing Prometheus container
+  ansible.builtin.command:
+    cmd: >-
+      docker inspect -f
+      {% raw %}'{{.State.Status}}'{% endraw %}
+      {{ prometheus_container_name }}
+  register: prometheus_state
+  changed_when: false
+
+- name: Read host configuration inode
+  ansible.builtin.command:
+    cmd: "stat -c '%i' {{ prometheus_config_path }}"
+  register: host_config_inode
+  changed_when: false
+
+- name: Read container configuration inode
+  ansible.builtin.command:
+    cmd: >-
+      docker exec {{ prometheus_container_name }}
+      stat -c '%i' {{ prometheus_config_container_path }}
+  register: container_config_inode
+  changed_when: false
+
+- name: Check Prometheus active targets
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ prometheus_port }}/api/v1/targets"
+    status_code: 200
+    return_content: true
+  register: prometheus_targets
+  changed_when: false
+
+- name: Display Prometheus diagnostic report
+  ansible.builtin.debug:
+    msg:
+      - "Container status: {{ prometheus_state.stdout }}"
+      - "Host config inode: {{ host_config_inode.stdout }}"
+      - "Container config inode: {{ container_config_inode.stdout }}"
+      - "Bind mount inode matches: {{ host_config_inode.stdout == container_config_inode.stdout }}"
+      - "Active targets: {{ prometheus_targets.json.data.activeTargets | length }}"
+      - "Configuration repair required: {{ host_config_inode.stdout != container_config_inode.stdout }}"

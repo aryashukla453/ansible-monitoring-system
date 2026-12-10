@@ -1,0 +1,66 @@
+---
+- name: Check Prometheus container state
+  ansible.builtin.command:
+    cmd: "docker inspect -f {% raw %}'{{.State.Status}}'{% endraw %} {{ prometheus_container_name }}"
+  register: prometheus_state
+  changed_when: false
+
+- name: Check Grafana container state
+  ansible.builtin.command:
+    cmd: "docker inspect -f {% raw %}'{{.State.Status}}'{% endraw %} {{ grafana_container_name }}"
+  register: grafana_state
+  changed_when: false
+
+- name: Check Node Exporter container state
+  ansible.builtin.command:
+    cmd: "docker inspect -f {% raw %}'{{.State.Status}}'{% endraw %} {{ node_exporter_container_name }}"
+  register: exporter_state
+  changed_when: false
+
+- name: Check Prometheus health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ prometheus_port }}/-/healthy"
+    status_code: 200
+    return_content: true
+  register: prometheus_health
+  changed_when: false
+
+- name: Check Grafana health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ grafana_port }}/api/health"
+    status_code: 200
+    return_content: true
+  register: grafana_health
+  changed_when: false
+
+- name: Read Prometheus active targets
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ prometheus_port }}/api/v1/targets"
+    return_content: true
+    status_code: 200
+  register: prometheus_targets
+  changed_when: false
+
+- name: Count active Prometheus targets
+  ansible.builtin.set_fact:
+    prometheus_active_target_count: "{{ prometheus_targets.json.data.activeTargets | length }}"
+
+- name: Check Node Exporter metrics endpoint
+  ansible.builtin.command:
+    cmd: >-
+      docker exec {{ prometheus_container_name }}
+      wget -qO- http://{{ node_exporter_container_name }}:{{ node_exporter_internal_port }}/metrics
+  register: exporter_metrics
+  changed_when: false
+  failed_when: exporter_metrics.rc != 0 or 'node_' not in exporter_metrics.stdout
+
+- name: Display monitoring verification report
+  ansible.builtin.debug:
+    msg:
+      - "Prometheus container: {{ prometheus_state.stdout }}"
+      - "Prometheus health: {{ prometheus_health.status }}"
+      - "Prometheus active targets: {{ prometheus_active_target_count }}"
+      - "Grafana container: {{ grafana_state.stdout }}"
+      - "Grafana health: {{ grafana_health.status }}"
+      - "Node Exporter container: {{ exporter_state.stdout }}"
+      - "Node Exporter metrics: reachable"

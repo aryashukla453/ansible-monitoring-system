@@ -1,0 +1,33 @@
+# Actual infrastructure inventory
+inventory/hosts.ini
+
+# Ansible Vault and secrets
+**/vault.yml
+*.vault
+.vault-password
+
+# SSH keys and certificates
+*.pem
+*.ppk
+id_rsa
+id_ed25519
+*.key
+
+# Environment secrets
+.env
+.env.*
+
+# Temporary files and backups
+*.retry
+*.backup
+*.backup-*
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# Generated credentials
+grafana_admin_password
+
+# Archived legacy deployment role
+legacy/

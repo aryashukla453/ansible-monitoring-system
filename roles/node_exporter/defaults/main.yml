@@ -1,0 +1,5 @@
+---
+node_exporter_container_name: ansible-node-exporter
+node_exporter_image: prom/node-exporter:v1.9.1
+node_exporter_internal_port: 9100
+monitoring_network: monitoring_default

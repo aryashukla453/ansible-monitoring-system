@@ -1,0 +1,52 @@
+---
+- name: Inspect existing Grafana container
+  ansible.builtin.command:
+    cmd: "docker inspect {{ grafana_container_name }}"
+  register: grafana_inspect
+  changed_when: false
+
+- name: Verify Grafana container is running
+  ansible.builtin.command:
+    cmd: "docker inspect -f {% raw %}'{{.State.Running}}'{% endraw %} {{ grafana_container_name }}"
+  register: grafana_running
+  changed_when: false
+  failed_when: grafana_running.stdout != "true"
+
+- name: Check Grafana datasource provisioning file
+  ansible.builtin.stat:
+    path: "{{ monitoring_directory }}/grafana/provisioning/datasources/prometheus.yml"
+  register: grafana_datasource_file
+
+- name: Check Grafana dashboard provider
+  ansible.builtin.stat:
+    path: "{{ monitoring_directory }}/grafana/provisioning/dashboards/dashboards.yml"
+  register: grafana_dashboard_provider
+
+- name: Check existing dashboard JSON
+  ansible.builtin.stat:
+    path: "{{ monitoring_directory }}/grafana/provisioning/dashboards/flo-loadtest-dashboard.json"
+  register: grafana_dashboard_file
+
+- name: Validate existing Grafana provisioning files
+  ansible.builtin.assert:
+    that:
+      - grafana_datasource_file.stat.exists
+      - grafana_dashboard_provider.stat.exists
+      - grafana_dashboard_file.stat.exists
+    fail_msg: "One or more existing Grafana provisioning files are missing."
+    success_msg: "Existing Grafana provisioning files are present."
+
+- name: Validate dashboard JSON
+  ansible.builtin.command:
+    cmd: >-
+      python3 -c
+      "import json; json.load(open('{{ monitoring_directory }}/grafana/provisioning/dashboards/flo-loadtest-dashboard.json'))"
+  changed_when: false
+
+- name: Display Grafana verification
+  ansible.builtin.debug:
+    msg:
+      - "Grafana container: running"
+      - "Existing datasource provisioning: present"
+      - "Dashboard provider: present"
+      - "FLO Load Testing dashboard: present"
