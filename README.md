@@ -2,16 +2,16 @@
 
 ## Overview
 
-This project automates the auditing, deployment safeguards and verification
-of monitoring components running on an Azure Linux virtual machine.
+This project automates the auditing, deployment safeguards, and verification of monitoring components running on an Azure Linux virtual machine.
 
-The Ansible control node runs on a local Ubuntu/WSL environment.
-The Azure VM acts as the managed node.
+The Ansible control node runs locally on Ubuntu/WSL, while the Azure VM acts as the managed node.
+
+The project focuses on safely managing monitoring infrastructure without disrupting existing company workloads.
 
 ## Technology Stack
 
 - Ansible Core 2.20.1
-- Ubuntu Linux
+- Ubuntu Linux / WSL
 - Microsoft Azure VM
 - Docker
 - Docker Compose
@@ -22,18 +22,19 @@ The Azure VM acts as the managed node.
 
 ## Architecture
 
-Control Node:
+### Control Node
 - Ansible configuration
-- Inventory
-- Playbooks
-- Roles
+- Inventory management
+- Playbooks and roles
 - SSH connectivity
+- Configuration and deployment automation
 
-Managed Node:
-- Existing Prometheus container
-- Existing Grafana container
+### Managed Node
+- Prometheus container
+- Grafana container
 - Node Exporter container
 - Docker monitoring network
+- Persistent monitoring data
 
 ## Project Structure
 
@@ -42,9 +43,6 @@ ansible-monitoring-control/
 ├── ansible.cfg
 ├── requirements.yml
 ├── README.md
-├── ARCHITECTURE.md
-├── DEPLOYMENT.md
-├── VERIFICATION_REPORT.md
 ├── inventory/
 │   ├── hosts.example.ini
 │   └── group_vars/
@@ -54,20 +52,24 @@ ansible-monitoring-control/
 │   ├── audit.yml
 │   ├── preflight.yml
 │   ├── node-exporter.yml
-│   └── verify.yml
+│   ├── verify.yml
+│   └── test.yml
 └── roles/
     ├── prerequisites/
     ├── prometheus/
     ├── grafana/
     ├── node_exporter/
     └── verification/
+```
 
 ## Prerequisites
 
 - Ubuntu or WSL Ubuntu on the control node
-- Python 3 and Ansible Core
+- Python 3
+- Ansible Core
 - SSH access to the Azure VM
 - Docker and Docker Compose on the managed node
+- Ansible Vault password
 
 ## Installation
 
@@ -75,63 +77,138 @@ Install the required Ansible collections:
 
 ```bash
 ansible-galaxy collection install -r requirements.yml
-
 ```
 
 ## Configuration
 
-Prepare the inventory using `cp inventory/hosts.example.ini inventory/hosts.ini`.
-Replace the placeholders with your authorized Azure VM details.
+Prepare the inventory:
 
+```bash
+cp inventory/hosts.example.ini inventory/hosts.ini
+```
+
+Replace the placeholders with authorized Azure VM connection details.
+
+Store sensitive credentials using Ansible Vault.
 
 ## Running the Playbooks
 
-- Connectivity: `ansible monitoring -m ping --ask-vault-pass`
-- Preflight: `ansible-playbook playbooks/preflight.yml --ask-vault-pass`
-- Node Exporter: `ansible-playbook playbooks/node-exporter.yml --ask-vault-pass`
-- Audit: `ansible-playbook playbooks/audit.yml --ask-vault-pass`
-- Verification: `ansible-playbook playbooks/verify.yml --ask-vault-pass`
-- Complete workflow: `ansible-playbook playbooks/site.yml --ask-vault-pass`
+### Connectivity Test
+
+```bash
+ansible monitoring -m ping --ask-vault-pass
+```
+
+### Preflight Checks
+
+```bash
+ansible-playbook playbooks/preflight.yml --ask-vault-pass
+```
+
+### Node Exporter
+
+```bash
+ansible-playbook playbooks/node-exporter.yml --ask-vault-pass
+```
+
+### Monitoring Audit
+
+```bash
+ansible-playbook playbooks/audit.yml --ask-vault-pass
+```
+
+### Monitoring Verification
+
+```bash
+ansible-playbook playbooks/verify.yml --ask-vault-pass
+```
+
+### Complete Workflow
+
+```bash
+ansible-playbook playbooks/site.yml --ask-vault-pass
+```
 
 ## Ansible Roles
 
-- prerequisites: Checks Python, Docker and Docker Compose.
-- node_exporter: Creates Node Exporter only when missing.
-- prometheus: Inspects configuration mounts and active targets.
-- grafana: Verifies existing provisioning files.
-- verification: Checks container states, health endpoints and metrics.
+- **prerequisites:** Checks Python, Docker, and Docker Compose availability.
+- **prometheus:** Inspects the existing Prometheus container, configuration mount, and active scrape targets.
+- **grafana:** Verifies existing Grafana container and provisioning files.
+- **node_exporter:** Ensures Node Exporter is available without unnecessarily recreating an existing container.
+- **verification:** Checks container states, health endpoints, Prometheus targets, and metrics accessibility.
 
-## Safety Measures
+## Prometheus Configuration Repair
 
-- Preserve existing company containers.
-- Avoid unnecessary container recreation.
-- Preserve existing Grafana provisioning.
-- Keep cAdvisor disabled pending authorization.
-- Protect credentials using Ansible Vault.
+An existing Prometheus configuration mount mismatch was identified during diagnostics.
+
+The host configuration and container-mounted configuration had different inode numbers, causing Prometheus to load an outdated configuration with zero scrape targets.
+
+The issue was resolved by:
+
+1. Validating the existing Prometheus configuration.
+2. Recreating only the Prometheus service using Docker Compose.
+3. Using `--no-deps` and `--force-recreate`.
+4. Preserving the existing Prometheus image, network, configuration mount, and persistent data directory.
+5. Verifying the active scrape targets.
+
+The Grafana service remained running, and unrelated company containers were not modified.
 
 ## Verification Results
 
-The complete orchestration successfully executed:
+Final Ansible verification completed successfully.
 
-- 39 successful tasks.
-- 0 changed tasks.
-- 0 unreachable hosts.
-- 0 failed tasks.
-- 1 skipped task.
+| Verification | Result |
+|---|---|
+| Prometheus container | Running |
+| Prometheus health | HTTP 200 |
+| Prometheus active targets | 2 |
+| Grafana container | Running |
+| Grafana health | HTTP 200 |
+| Node Exporter container | Running |
+| Node Exporter metrics | Reachable |
+| Failed tasks | 0 |
+| Unreachable hosts | 0 |
+| Changed tasks during verification | 0 |
 
-Grafana and Prometheus returned HTTP 200.
-Node Exporter metrics were reachable.
+### Prometheus Scrape Targets
 
-## Outstanding Issue
+| Job | Target | Status |
+|---|---|---|
+| prometheus | localhost:9090 | UP |
+| node_exporter | ansible-node-exporter:9100 | UP |
 
-Prometheus currently reports zero active scrape targets.
+Configuration validation:
 
-The host configuration and container-mounted configuration have different inode numbers. The container still sees an older empty configuration.
+```text
+SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+```
 
-A targeted Prometheus container recreation is required to repair this issue. It remains pending mentor approval to avoid interrupting existing workloads.
+Final Ansible verification:
+
+```text
+PLAY RECAP
+azure-vm : ok=10 changed=0 unreachable=0 failed=0
+```
+
+## Safety Measures
+
+- Preserve existing company workloads.
+- Avoid unnecessary container recreation.
+- Restrict deployment changes to authorized monitoring components.
+- Preserve existing Prometheus data.
+- Preserve existing Grafana provisioning and dashboards.
+- Keep cAdvisor disabled pending authorization.
+- Protect credentials using Ansible Vault.
+- Exclude sensitive inventory and credential files from Git.
 
 ## Security
 
-Never commit Ansible Vault files, passwords, SSH private keys, actual infrastructure inventory or environment files containing credentials.
+Never commit:
+
+- Ansible Vault files
+- Passwords or access tokens
+- SSH private keys
+- Actual infrastructure inventory
+- Environment files containing credentials
 
 Keep the GitHub repository private until a security review is complete.
