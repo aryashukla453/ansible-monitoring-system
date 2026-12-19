@@ -1,0 +1,10 @@
+---
+alloy_container_name: ansible-alloy
+alloy_image: grafana/alloy:v1.13.1
+alloy_config_path: "{{ monitoring_directory }}/alloy/config.alloy"
+alloy_data_path: "{{ monitoring_directory }}/alloy/data"
+alloy_config_container_path: /etc/alloy/config.alloy
+alloy_storage_path: /var/lib/alloy/data
+alloy_system_logs:
+  - /var/log/syslog
+  - /var/log/kern.log

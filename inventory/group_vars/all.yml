@@ -25,7 +25,7 @@ node_exporter_image: prom/node-exporter:v1.9.1
 node_exporter_internal_port: 9100
 
 # cAdvisor
-cadvisor_enabled: false
+cadvisor_enabled: true
 cadvisor_image: gcr.io/cadvisor/cadvisor:v0.49.2
 cadvisor_internal_port: 8080
 

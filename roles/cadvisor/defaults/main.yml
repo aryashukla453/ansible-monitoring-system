@@ -1,0 +1,5 @@
+---
+cadvisor_container_name: ansible-cadvisor
+cadvisor_image: gcr.io/cadvisor/cadvisor:v0.49.2
+cadvisor_internal_port: 8080
+monitoring_network: monitoring_default

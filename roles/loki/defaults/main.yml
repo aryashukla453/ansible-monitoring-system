@@ -1,0 +1,8 @@
+---
+loki_container_name: ansible-loki
+loki_image: grafana/loki:3.5.0
+loki_port: 3100
+loki_config_path: "{{ monitoring_directory }}/loki/loki-config.yml"
+loki_data_path: "{{ monitoring_directory }}/loki/data"
+loki_config_container_path: /etc/loki/local-config.yaml
+loki_health_url: http://127.0.0.1:3100/ready

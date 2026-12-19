@@ -1,0 +1,6 @@
+---
+- name: Deploy cAdvisor
+  hosts: monitoring
+  become: true
+  roles:
+    - cadvisor

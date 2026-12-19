@@ -8,3 +8,5 @@
     - prometheus
     - grafana
     - verification
+    - loki
+    - alloy

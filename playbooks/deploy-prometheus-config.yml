@@ -1,0 +1,50 @@
+---
+- name: Update Prometheus configuration safely
+  hosts: monitoring
+  become: false
+  tasks:
+    - name: Render new configuration to temporary file
+      ansible.builtin.template:
+        src: ../roles/prometheus/templates/prometheus.yml.j2
+        dest: /tmp/prometheus.yml.new
+        mode: '0644'
+
+    - name: Preserve existing configuration
+      ansible.builtin.copy:
+        src: "{{ prometheus_config_path }}"
+        dest: /tmp/prometheus.yml.backup
+        remote_src: true
+        mode: '0644'
+
+    - name: Update mounted configuration in place
+      ansible.builtin.shell:
+        cmd: "cat /tmp/prometheus.yml.new > {{ prometheus_config_path }}"
+
+    - name: Validate configuration
+      ansible.builtin.command:
+        cmd: docker exec {{ prometheus_container_name }} promtool check config {{ prometheus_config_container_path }}
+      register: validation
+      failed_when: false
+      changed_when: false
+
+    - name: Restore backup if validation fails
+      ansible.builtin.shell:
+        cmd: "cat /tmp/prometheus.yml.backup > {{ prometheus_config_path }}"
+      when: validation.rc != 0
+
+    - name: Stop if configuration validation failed
+      ansible.builtin.fail:
+        msg: Prometheus configuration invalid. Previous configuration restored.
+      when: validation.rc != 0
+
+    - name: Reload Prometheus
+      ansible.builtin.command:
+        cmd: docker kill --signal HUP {{ prometheus_container_name }}
+
+    - name: Remove temporary files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /tmp/prometheus.yml.new
+        - /tmp/prometheus.yml.backup

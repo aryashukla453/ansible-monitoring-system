@@ -1,0 +1,48 @@
+---
+- name: Inspect existing Loki container
+  ansible.builtin.command:
+    cmd: "docker inspect {{ loki_container_name }}"
+  register: loki_inspect
+  changed_when: false
+  failed_when: loki_inspect.rc != 0
+
+- name: Verify Loki container is running
+  ansible.builtin.command:
+    cmd: "docker inspect -f {% raw %}'{{.State.Running}}'{% endraw %} {{ loki_container_name }}"
+  register: loki_running
+  changed_when: false
+  failed_when: loki_running.stdout != "true"
+
+- name: Verify Loki configuration exists
+  ansible.builtin.stat:
+    path: "{{ loki_config_path }}"
+  register: loki_config
+
+- name: Verify Loki persistent data directory exists
+  ansible.builtin.stat:
+    path: "{{ loki_data_path }}"
+  register: loki_data
+
+- name: Validate Loki files
+  ansible.builtin.assert:
+    that:
+      - loki_config.stat.exists
+      - loki_data.stat.exists
+      - loki_data.stat.isdir
+    fail_msg: "Loki configuration or persistent data directory is missing."
+    success_msg: "Loki configuration and persistent storage are present."
+
+- name: Check Loki readiness inside container
+  ansible.builtin.command:
+    cmd: "docker exec {{ loki_container_name }} wget -qO- http://localhost:3100/ready"
+  register: loki_health
+  changed_when: false
+  failed_when: loki_health.rc != 0
+
+- name: Display Loki verification
+  ansible.builtin.debug:
+    msg:
+      - "Loki container: running"
+      - "Loki image: {{ loki_image }}"
+      - "Loki health: {{ loki_health.stdout }}"
+      - "Persistent data: present"

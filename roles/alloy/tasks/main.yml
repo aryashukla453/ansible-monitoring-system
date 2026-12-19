@@ -1,0 +1,55 @@
+---
+- name: Inspect existing Alloy container
+  ansible.builtin.command:
+    cmd: "docker inspect {{ alloy_container_name }}"
+  register: alloy_inspect
+  changed_when: false
+  failed_when: alloy_inspect.rc != 0
+
+- name: Verify Alloy container is running
+  ansible.builtin.command:
+    cmd: "docker inspect -f {% raw %}'{{.State.Running}}'{% endraw %} {{ alloy_container_name }}"
+  register: alloy_running
+  changed_when: false
+  failed_when: alloy_running.stdout != "true"
+
+- name: Verify Alloy configuration exists
+  ansible.builtin.stat:
+    path: "{{ alloy_config_path }}"
+  register: alloy_config
+
+- name: Verify Alloy persistent data directory
+  ansible.builtin.stat:
+    path: "{{ alloy_data_path }}"
+  register: alloy_data
+
+- name: Validate Alloy files
+  ansible.builtin.assert:
+    that:
+      - alloy_config.stat.exists
+      - alloy_data.stat.exists
+      - alloy_data.stat.isdir
+    fail_msg: "Alloy configuration or persistent data directory is missing."
+    success_msg: "Alloy configuration and persistent storage are present."
+
+- name: Verify system log sources
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ alloy_system_logs }}"
+  register: alloy_log_sources
+
+- name: Validate system log sources
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: "A required system log source is missing."
+  loop: "{{ alloy_log_sources.results }}"
+
+- name: Display Alloy verification
+  ansible.builtin.debug:
+    msg:
+      - "Alloy container: running"
+      - "Alloy image: {{ alloy_image }}"
+      - "Configuration: present"
+      - "Persistent data: present"
+      - "System log sources: present"
